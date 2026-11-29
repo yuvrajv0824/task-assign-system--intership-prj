@@ -13,12 +13,12 @@ export function CommandPalette({ isOpen, onClose, onNavigate }) {
   const [query, setQuery] = useState('');
 
   const commands = [
-    { id: 'dashboard', label: 'Go to Dashboard', icon: Activity, category: 'Navigation' },
-    { id: 'projects', label: 'Go to Projects & Milestones', icon: FolderKanban, category: 'Navigation' },
-    { id: 'kanban', label: 'Go to Tasks & Kanban', icon: CheckSquare, category: 'Navigation' },
-    { id: 'tickets', label: 'Go to Service Desk & SLA', icon: Clock, category: 'Navigation' },
-    { id: 'workload', label: 'Go to Workload & Approvals', icon: Users, category: 'Navigation' },
-    { id: 'audit', label: 'Go to Audit & Administration', icon: History, category: 'Navigation' },
+    { id: 'dashboard', label: 'Go to Dashboard', icon: Activity, category: 'Navigation', hint: 'Overview', keywords: 'analytics metrics home sprint' },
+    { id: 'projects', label: 'Go to Projects & Milestones', icon: FolderKanban, category: 'Navigation', hint: 'Portfolio', keywords: 'projects milestones deliverables roadmap' },
+    { id: 'kanban', label: 'Go to Tasks & Kanban', icon: CheckSquare, category: 'Navigation', hint: 'Sprint 26', keywords: 'tasks kanban agile backlog board sprint' },
+    { id: 'tickets', label: 'Go to Service Desk & SLA', icon: Clock, category: 'Navigation', hint: 'SLA Engine', keywords: 'tickets service desk sla incidents support' },
+    { id: 'workload', label: 'Go to Workload & Approvals', icon: Users, category: 'Navigation', hint: 'Capacity', keywords: 'workload approvals team capacity burnout' },
+    { id: 'audit', label: 'Go to Audit & Administration', icon: History, category: 'Navigation', hint: 'Audit Trail', keywords: 'audit security logs rbac admin' },
   ];
 
   useEffect(() => {
@@ -36,9 +36,15 @@ export function CommandPalette({ isOpen, onClose, onNavigate }) {
 
   if (!isOpen) return null;
 
-  const filtered = commands.filter((c) =>
-    c.label.toLowerCase().includes(query.toLowerCase())
-  );
+  const filtered = commands.filter((c) => {
+    const q = query.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      c.label.toLowerCase().includes(q) ||
+      c.hint.toLowerCase().includes(q) ||
+      (c.keywords && c.keywords.includes(q))
+    );
+  });
 
   return (
     <div
@@ -85,11 +91,18 @@ export function CommandPalette({ isOpen, onClose, onNavigate }) {
                     <Icon className="w-4 h-4 text-accent shrink-0" strokeWidth={1.5} />
                     <span className="font-medium text-text">{cmd.label}</span>
                   </div>
-                  <span className="text-[10px] font-mono text-text-faint">Jump &rarr;</span>
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-bg-subtle text-text-muted border border-border/50">
+                    {cmd.hint} &rarr;
+                  </span>
                 </button>
               );
             })
           )}
+        </div>
+
+        <div className="px-4 py-2 bg-bg-subtle/50 border-t border-border flex items-center justify-between text-[11px] text-text-faint">
+          <span>Tip: Press <strong className="text-text-muted">ESC</strong> to close, <strong className="text-text-muted">Ctrl+K</strong> to toggle</span>
+          <span className="font-mono">{commands.length} modules</span>
         </div>
       </div>
     </div>
