@@ -10,9 +10,7 @@ import {
   Moon, 
   ChevronLeft, 
   ChevronRight,
-  ChevronDown,
-  Sparkles,
-  Command
+  ChevronDown
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -89,7 +87,7 @@ export function Sidebar({
                   </div>
                   <div className="min-w-0 text-left">
                     <div className="text-xs font-bold text-text truncate">{user?.name}</div>
-                    <div className="text-[10px] text-text-muted truncate font-medium">{user?.role?.replace('ROLE_', '')}</div>
+                    <div className="text-[10px] text-text-muted truncate font-medium">{user?.role?.replace('ROLE_', '').replace('_', ' ')}</div>
                   </div>
                 </div>
                 <ChevronDown className="w-3.5 h-3.5 text-text-muted shrink-0 group-hover:text-text transition-colors" strokeWidth={1.8} />
@@ -105,7 +103,7 @@ export function Sidebar({
               >
                 {personas.map((p) => (
                   <option key={p.name} value={p.name} className="text-slate-900 bg-white">
-                    {p.name} ({p.role})
+                    {p.name} ({p.role.replace('ROLE_', '').replace('_', ' ')})
                   </option>
                 ))}
               </select>
@@ -114,7 +112,7 @@ export function Sidebar({
         ) : (
           <div className="p-3 border-b border-border/50 flex justify-center">
             <div className="relative">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs ring-2 ring-surface" title={`${user?.name} (${user?.role})`}>
+              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs ring-2 ring-surface" title={`${user?.name} (${user?.role?.replace('ROLE_', '').replace('_', ' ')})`}>
                 {user?.initials || 'YV'}
               </div>
               <span className="absolute bottom-0 right-0 flex h-2 w-2">
