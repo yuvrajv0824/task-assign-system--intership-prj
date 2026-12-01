@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth, SEED_PERSONAS } from '../context/AuthContext';
 import { Button } from '../components/ui/Button';
 
@@ -6,6 +7,7 @@ export function LoginPage({ onLoginSuccess }) {
   const { login } = useAuth();
   const [username, setUsername] = useState('yuvraj.v');
   const [password, setPassword] = useState('password');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -67,14 +69,24 @@ export function LoginPage({ onLoginSuccess }) {
               <label className="block text-xs font-medium text-text-muted mb-1.5">
                 Password
               </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                className="w-full px-3 py-2 bg-surface border border-border rounded-input text-sm text-text focus:border-accent outline-hidden"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                  required
+                  className="w-full pl-3 pr-9 py-2 bg-surface border border-border rounded-input text-sm text-text focus:border-accent outline-hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-text-faint hover:text-text transition-colors"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <Button
@@ -107,7 +119,7 @@ export function LoginPage({ onLoginSuccess }) {
                   }`}
                 >
                   <div className="truncate font-semibold">{p.name}</div>
-                  <div className="text-[10px] text-text-faint truncate">{p.role}</div>
+                  <div className="text-[10px] text-text-faint truncate">{p.role.replace('ROLE_', '').replace('_', ' ')}</div>
                 </button>
               ))}
             </div>
