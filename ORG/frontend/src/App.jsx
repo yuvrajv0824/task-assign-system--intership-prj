@@ -3,6 +3,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ToastProvider, useToast } from './context/ToastContext';
 import { AppShell } from './components/layout/AppShell';
+import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -150,19 +151,34 @@ function AppContent() {
     { id: 4, actor: 'yuvraj.v', action: 'TASK_STATUS_UPDATE', target: 'TSK-102', message: 'Moved JWT onboarding to DONE (+4 hours effort)', ip: '192.168.1.15', timestamp: '2026-11-05 17:15:00' },
   ]);
 
-  // 8. Reminders Checklist
-  const [reminders, setReminders] = useState([
-    { id: 1, text: 'Prepare the weekly executive project status report.', done: false },
-    { id: 2, text: 'Review action items from yesterday’s team architecture meeting with Karthik.', done: false },
-    { id: 3, text: 'Draft a presentation on Q3 performance goals & SLA targets.', done: true },
-    { id: 4, text: 'Verify Spring Boot 3 pure ORM mappings for task assignment.', done: false },
-  ]);
+  // 8. Reminders Checklist (persisted locally)
+  const [reminders, setReminders] = useState(() => {
+    try {
+      const saved = localStorage.getItem('epsm_reminders');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [
+      { id: 1, text: 'Prepare the weekly executive project status report.', done: false },
+      { id: 2, text: 'Review action items from yesterday’s team architecture meeting with Karthik.', done: false },
+      { id: 3, text: 'Draft a presentation on Q3 performance goals & SLA targets.', done: true },
+      { id: 4, text: 'Verify Spring Boot 3 pure ORM mappings for task assignment.', done: false },
+    ];
+  });
+
+  // 9. Sprint Velocity Series (Analytics API)
+  const [velocityHistory, setVelocityHistory] = useState([]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('epsm_reminders', JSON.stringify(reminders));
+    } catch {}
+  }, [reminders]);
 
   // Live Refresh with Backend API
   const refreshAll = useCallback(async () => {
     setIsRefreshing(true);
     try {
-      const [hRes, pRes, mRes, tRes, tkRes, aRes, wRes, auRes] = await Promise.allSettled([
+      const [hRes, pRes, mRes, tRes, tkRes, aRes, wRes, auRes, vRes] = await Promise.allSettled([
         api.get('/health'),
         api.get('/projects'),
         api.get('/milestones'),
@@ -171,6 +187,7 @@ function AppContent() {
         api.get('/approvals'),
         api.get('/workload'),
         api.get('/audit'),
+        api.get('/analytics/velocity'),
       ]);
 
       setIsOnline(hRes.status === 'fulfilled' && Boolean(hRes.value?.data));
@@ -181,6 +198,9 @@ function AppContent() {
       if (aRes.status === 'fulfilled' && aRes.value?.data?.data) setApprovals(aRes.value.data.data);
       if (wRes.status === 'fulfilled' && wRes.value?.data?.data) setWorkload(wRes.value.data.data);
       if (auRes.status === 'fulfilled' && auRes.value?.data?.data) setAuditLogs(auRes.value.data.data);
+      if (vRes.status === 'fulfilled' && vRes.value?.data?.data?.sprints) {
+        setVelocityHistory(vRes.value.data.data.sprints);
+      }
     } catch {
       setIsOnline(false);
     } finally {
@@ -292,7 +312,12 @@ function AppContent() {
     } catch {}
   };
 
-  // Reminder toggles
+  // Reminder actions
+  const handleAddReminder = (text) => {
+    if (!text?.trim()) return;
+    setReminders((prev) => [{ id: Date.now(), text: text.trim(), done: false }, ...prev]);
+  };
+
   const handleToggleReminder = (id) => {
     setReminders((prev) => prev.map((r) => (r.id === id ? { ...r, done: !r.done } : r)));
   };
@@ -337,9 +362,12 @@ function AppContent() {
         <DashboardPage
           projects={projects}
           tasks={tasks}
+          tickets={tickets}
           milestones={milestones}
           workload={workload}
+          velocityHistory={velocityHistory}
           reminders={reminders}
+          onAddReminder={handleAddReminder}
           onToggleReminder={handleToggleReminder}
           onDeleteReminder={handleDeleteReminder}
           onOpenNewTask={() => setActiveTab('kanban')}
@@ -398,12 +426,14 @@ function AppContent() {
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <ToastProvider>
-          <AppContent />
-        </ToastProvider>
-      </AuthProvider>
-    </ThemeProvider>
+    <ErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <ToastProvider>
+            <AppContent />
+          </ToastProvider>
+        </AuthProvider>
+      </ThemeProvider>
+    </ErrorBoundary>
   );
 }

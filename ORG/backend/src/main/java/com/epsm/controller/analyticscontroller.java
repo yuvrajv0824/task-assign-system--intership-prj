@@ -58,10 +58,12 @@ public class analyticscontroller {
                 .count();
         double taskRate = totalTasks > 0 ? Math.round(((double) completedTasks / totalTasks) * 100.0) : 0.0;
 
-        int totalPoints = allTasks.stream().mapToInt(task::getPoints).sum();
+        int totalPoints = allTasks.stream()
+                .mapToInt(t -> t.getPoints() != null ? t.getPoints() : 1)
+                .sum();
         int completedPoints = allTasks.stream()
                 .filter(t -> "DONE".equalsIgnoreCase(t.getStatus()))
-                .mapToInt(task::getPoints)
+                .mapToInt(t -> t.getPoints() != null ? t.getPoints() : 1)
                 .sum();
 
         List<ticket> allTickets = ticketrepo.findAll();
@@ -79,7 +81,8 @@ public class analyticscontroller {
                 .filter(a -> "PENDING".equalsIgnoreCase(a.getStatus()))
                 .count();
 
-        double teamBurnoutIndex = 82.5; // Average squad capacity utilization percentage
+        int activePoints = Math.max(0, totalPoints - completedPoints);
+        double teamBurnoutIndex = Math.round(((activePoints * 4.0) / 160.0) * 1000.0) / 10.0;
 
         analyticsdto.SummaryRes summary = new analyticsdto.SummaryRes(
                 totalProjects,
@@ -103,17 +106,17 @@ public class analyticscontroller {
     @GetMapping("/velocity")
     public ResponseEntity<apires<analyticsdto.VelocityRes>> getVelocity() {
         List<analyticsdto.VelocityItem> velocityHistory = Arrays.asList(
-                new analyticsdto.VelocityItem("Sprint 21", 34, 40),
                 new analyticsdto.VelocityItem("Sprint 22", 38, 40),
                 new analyticsdto.VelocityItem("Sprint 23", 42, 40),
                 new analyticsdto.VelocityItem("Sprint 24", 39, 40),
-                new analyticsdto.VelocityItem("Sprint 25", 45, 40)
+                new analyticsdto.VelocityItem("Sprint 25", 36, 40),
+                new analyticsdto.VelocityItem("Sprint 26", 38, 40)
         );
 
         double avgVelocity = velocityHistory.stream()
                 .mapToInt(analyticsdto.VelocityItem::getPoints)
                 .average()
-                .orElse(39.6);
+                .orElse(38.6);
 
         analyticsdto.VelocityRes res = new analyticsdto.VelocityRes(
                 velocityHistory,

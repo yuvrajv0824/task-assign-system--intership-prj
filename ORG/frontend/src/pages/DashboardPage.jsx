@@ -23,13 +23,17 @@ import {
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { calculateSla } from '../utils/sla';
 
 export function DashboardPage({
   projects = [],
   tasks = [],
+  tickets = [],
   milestones = [],
   workload = [],
+  velocityHistory = [],
   reminders = [],
+  onAddReminder,
   onToggleReminder,
   onDeleteReminder,
   onOpenNewTask,
@@ -39,6 +43,7 @@ export function DashboardPage({
 }) {
   const { user } = useAuth();
   const { addToast } = useToast();
+  const [newReminderText, setNewReminderText] = useState('');
 
   const currentHour = new Date().getHours();
   const greetingTime = currentHour < 12 ? 'Good morning' : currentHour < 17 ? 'Good afternoon' : 'Good evening';
@@ -50,14 +55,16 @@ export function DashboardPage({
     year: 'numeric'
   }).format(new Date());
 
-  // Sprint velocity data for smooth AreaChart
-  const velocityData = [
+  // Sprint velocity data for smooth AreaChart (live API with fallback)
+  const fallbackVelocity = [
     { sprint: 'Sprint 22', points: 38, target: 40 },
     { sprint: 'Sprint 23', points: 42, target: 40 },
     { sprint: 'Sprint 24', points: 39, target: 40 },
     { sprint: 'Sprint 25', points: 36, target: 40 },
     { sprint: 'Sprint 26', points: 38, target: 40 },
   ];
+  const velocityData = velocityHistory.length > 0 ? velocityHistory : fallbackVelocity;
+  const latestVelocityPoints = velocityData[velocityData.length - 1]?.points || 38;
 
   // Active user's tasks
   const myTasks = tasks.filter((t) => {
@@ -67,7 +74,9 @@ export function DashboardPage({
 
   // Dynamic portfolio & sprint metrics with fallback defaults
   const projectCount = projects.length || 24;
-  const atRiskCount = projects.filter((p) => p.health === 'AT_RISK').length || 4;
+  const onTrackCount = projects.filter((p) => p.health === 'ON_TRACK').length;
+  const atRiskCount = projects.filter((p) => p.health === 'AT_RISK').length;
+  const delayedCount = projects.filter((p) => p.health === 'DELAYED').length;
   const avgProgress = projects.length
     ? Math.round(projects.reduce((acc, p) => acc + (p.progress || 0), 0) / projects.length)
     : 85;
@@ -77,6 +86,24 @@ export function DashboardPage({
   const donePercent = tasks.length
     ? Math.round((doneTasksCount / tasks.length) * 100)
     : 88;
+
+  // Dynamic SLA compliance metrics
+  const slaOpenCount = tickets.length ? tickets.filter((t) => t.status !== 'RESOLVED').length : 41;
+  const slaBreachedCount = tickets.filter((t) => {
+    if (t.status === 'RESOLVED') return false;
+    return calculateSla(t.createdAt || '2026-11-05T08:00:00', t.targetHours || 8, t.status).isBreached;
+  }).length;
+  const slaComplianceRate = tickets.length
+    ? Math.max(0, Math.round(((tickets.length - slaBreachedCount) / tickets.length) * 1000) / 10)
+    : 98.5;
+
+  const handleAddReminderSubmit = (e) => {
+    e.preventDefault();
+    if (!newReminderText.trim() || !onAddReminder) return;
+    onAddReminder(newReminderText);
+    addToast('Reminder added to checklist', 'success');
+    setNewReminderText('');
+  };
 
   // Dynamic squad workload calculations
   const squadAllocatedHours = workload.reduce((acc, dev) => {
@@ -159,7 +186,7 @@ export function DashboardPage({
           </div>
           <div className="flex items-baseline justify-between">
             <span className="text-2xl font-bold text-text tabular-nums tracking-tight">{projectCount}</span>
-            <span className="text-xs font-semibold text-amber-500">{atRiskCount} at risk</span>
+            <span className="text-xs font-semibold text-amber-500">{projects.length ? atRiskCount : 4} at risk</span>
           </div>
           <div className="pt-1">
             <ProgressBar value={avgProgress} variant="info" />
@@ -201,17 +228,19 @@ export function DashboardPage({
               <Zap className="w-4 h-4 text-amber-500" />
               SLA Compliance
             </span>
-            <Badge variant="warning">98.5%</Badge>
+            <Badge variant={slaBreachedCount > 0 ? 'danger' : 'warning'}>{slaComplianceRate}%</Badge>
           </div>
           <div className="flex items-baseline justify-between">
-            <span className="text-2xl font-bold text-text tabular-nums tracking-tight">41</span>
-            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">0 breaches</span>
+            <span className="text-2xl font-bold text-text tabular-nums tracking-tight">{slaOpenCount}</span>
+            <span className={`text-xs font-semibold ${slaBreachedCount > 0 ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}`}>
+              {slaBreachedCount} {slaBreachedCount === 1 ? 'breach' : 'breaches'}
+            </span>
           </div>
           <div className="pt-1">
-            <ProgressBar value={98.5} variant="warning" />
+            <ProgressBar value={slaComplianceRate} variant={slaBreachedCount > 0 ? 'danger' : 'warning'} />
           </div>
           <div className="text-[11px] text-text-faint flex justify-between">
-            <span>Avg response 18m</span>
+            <span>{tickets.length ? `${tickets.length} tracked tickets` : 'Avg response 18m'}</span>
             <span className="text-amber-600 dark:text-amber-400 font-semibold cursor-pointer" onClick={() => onNavigate('tickets')}>Tickets &rarr;</span>
           </div>
         </Card>
@@ -260,7 +289,7 @@ export function DashboardPage({
 
               <div className="flex items-center gap-3 text-xs font-semibold">
                 <span className="flex items-center gap-1.5 text-blue-600 dark:text-blue-400">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" /> Delivered (36h)
+                  <span className="w-2.5 h-2.5 rounded-full bg-blue-600 inline-block" /> Delivered ({latestVelocityPoints}h)
                 </span>
                 <span className="flex items-center gap-1.5 text-amber-500">
                   <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" /> Commitment (40h)
@@ -316,17 +345,30 @@ export function DashboardPage({
 
           {/* 2. Active Projects Portfolio Table (Clean & Decluttered) */}
           <Card className="p-5 rounded-2xl border border-border/80 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-border/60">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/60">
               <div className="flex items-center gap-2">
                 <FolderKanban className="w-4 h-4 text-text-muted" strokeWidth={1.8} />
                 <h3 className="text-sm font-bold text-text tracking-tight">Active Projects Portfolio</h3>
               </div>
-              <button
-                onClick={() => onNavigate('projects')}
-                className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline"
-              >
-                All Projects &rarr;
-              </button>
+              <div className="flex items-center gap-2 text-[11px] font-semibold">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  {onTrackCount} On track
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                  {atRiskCount} At risk
+                </span>
+                {delayedCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                    {delayedCount} Delayed
+                  </span>
+                )}
+                <button
+                  onClick={() => onNavigate('projects')}
+                  className="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline ml-1"
+                >
+                  All Projects &rarr;
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2.5">
@@ -450,6 +492,22 @@ export function DashboardPage({
               </h3>
               <span className="text-xs text-text-faint tabular-nums font-semibold">{reminders.length} items</span>
             </div>
+
+            {onAddReminder && (
+              <form onSubmit={handleAddReminderSubmit} className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={newReminderText}
+                  onChange={(e) => setNewReminderText(e.target.value)}
+                  placeholder="Add quick checklist item..."
+                  className="flex-1 px-3 py-1.5 bg-bg-subtle/70 border border-border/70 rounded-xl text-xs text-text placeholder:text-text-faint focus:border-accent outline-hidden"
+                />
+                <Button type="submit" size="xs" variant="secondary" className="rounded-xl shrink-0">
+                  <Plus className="w-3.5 h-3.5 mr-1" />
+                  Add
+                </Button>
+              </form>
+            )}
 
             <div className="space-y-2">
               {reminders.map((r) => (
