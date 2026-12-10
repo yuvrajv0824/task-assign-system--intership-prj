@@ -1,6 +1,7 @@
 ENTERPRISE PROJECT AND SERVICE MANAGEMENT PLATFORM
 
 [![Repository](https://img.shields.io/badge/branch-ongoing-blue)](https://github.com/YUVRAJ0824/task-assign-system--intership-prj/tree/ongoing)
+[![Project Status](https://img.shields.io/badge/status-on%20break%20(1--2%20weeks)-lightgrey)](https://github.com/YUVRAJ0824/task-assign-system--intership-prj/tree/ongoing)
 [![Code Review](https://img.shields.io/badge/code%20review-active-green)](https://github.com/YUVRAJ0824/task-assign-system--intership-prj/pulls)
 [![Backend Issues](https://img.shields.io/badge/backend%20issues-minor%20tracked%20(super%20low)-yellow)](https://github.com/YUVRAJ0824/task-assign-system--intership-prj/issues)
 [![Pull Requests](https://img.shields.io/badge/PRs-welcome-blue)](https://github.com/YUVRAJ0824/task-assign-system--intership-prj/pulls)
@@ -177,3 +178,7 @@ This repository follows standard software development lifecycle (SDLC) practices
 - Code Review: Active peer reviews on PR branches prior to merging into ongoing.
 - Backend Status: Core business logic and pure JPA ORM verified; minor edge cases (extended RFC regex email validation, audit pagination, optimistic locking) tracked at super-low priority.
 - Issue Management: Standardized issue templates and pull request templates configured for structured tracking.
+
+DEVELOPMENT NOTICE
+
+- Temporary Pause: Taking a scheduled 1-2 week break from active development starting 10 December 2026. All core modules remain stable on `ongoing` and work will resume afterward.
